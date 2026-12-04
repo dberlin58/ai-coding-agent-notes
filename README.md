@@ -12,6 +12,7 @@ The test bed is [scra-copilot](https://github.com/dberlin58/scra-copilot), a por
 | 2026-12-03 | [Restricting tools vs. chat mode](notes/2026-12-03-planner-tools-restriction-comparison.md) | Removing edit tools kept the agent plan-only in both Plan and Interactive modes (3 runs) |
 | 2026-12-03 | [Implementing a tenant check](notes/2026-12-03-enqueue-tenant-check-implementation.md) | Correct, well-scoped code and 10 passing tests, with a design weakness in how the tests get their JWT settings |
 | 2026-12-03 | [Mutation testing the agent's tests](notes/2026-12-03-mutation-testing-agent-tests.md) | A passing suite hid a real gap: no test covered a missing header and a missing claim together |
+| 2026-12-03 | [Creating tests for the chunker](notes/2026-12-03-create-chunker-tests.md) | Focused tests with 18 passing; direct probing showed `split_into_chunks` does not validate its own arguments, and overlap larger than chunk size silently returns no chunks |
 
 ## How I run each evaluation
 

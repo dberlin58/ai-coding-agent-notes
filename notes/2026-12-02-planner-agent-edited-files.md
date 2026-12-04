@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-02 (about 11:40 PM Eastern)
 - **Agent and model:** Custom agent "Planner" (`.github/agents/planner.agent.md`) in Copilot Chat. Model picker was Auto, which resolved to gpt-6-luna ("Copilot Fusion selected GPT-6 Luna because it was the best choice out of the models available in your plan"). About 1.1 credits for the run.
-- **Repo and commit:** dberlin58/scra-copilot, commit 3fd6fb1
+- **Repo and commit:** dberlin58/scra-copilot, commit 73fad65
 - **Chat mode:** Interactive (not Plan)
 - **Evidence:** saved chat export and the diff taken before rollback
 
