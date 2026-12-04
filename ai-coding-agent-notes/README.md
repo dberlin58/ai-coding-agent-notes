@@ -8,7 +8,7 @@ The test bed is [scra-copilot](https://github.com/dberlin58/scra-copilot), a por
 
 | Date | Note | Main finding |
 | --- | --- | --- |
-| 2026-12-03 | [Planner agent edited files](notes/2026-12-03-planner-agent-edited-files.md) | A "planning" agent edited code because it had edit tools and the chat mode allowed edits |
+| 2026-12-02 | [Planner agent edited files](notes/2026-12-02-planner-agent-edited-files.md) | A "planning" agent edited code because it had edit tools and the chat mode allowed edits |
 | 2026-12-03 | [Restricting tools vs. chat mode](notes/2026-12-03-planner-tools-restriction-comparison.md) | Removing edit tools kept the agent plan-only in both Plan and Interactive modes (3 runs) |
 | 2026-12-03 | [Implementing a tenant check](notes/2026-12-03-enqueue-tenant-check-implementation.md) | Correct, well-scoped code and 10 passing tests, with a design weakness in how the tests get their JWT settings |
 | 2026-12-03 | [Mutation testing the agent's tests](notes/2026-12-03-mutation-testing-agent-tests.md) | A passing suite hid a real gap: no test covered a missing header and a missing claim together |
