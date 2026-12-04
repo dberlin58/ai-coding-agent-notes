@@ -44,7 +44,7 @@ Approve with changes. The code is correct and tightly scoped. It is stricter tha
 
 ## Failures and concerns
 - **Tests depend on a committed dev secret.** After four failed test runs, the agent replaced the test's own JWT settings with the real values from `appsettings.json`. Most likely `Program.cs` reads the key before a test override applies. The tests now break if the key moves to a secret store, and a copy of the dev key sits in test code.
-- **Repeated patch failures.** About five `apply_patch` attempts on the README and `Api.http` failed over a masked `******` placeholder in the curl example. The agent checked the final `Api.http` for stray placeholders. [Confirm the README has none: search for `******`.]
+- **Repeated patch failures.** About five `apply_patch` attempts on the README and `Api.http` failed over a masked `******` placeholder in the curl example. The agent checked the final `Api.http` for stray placeholders.
 - **Success test is shallow.** It confirms one push to the queue happened, not that the pushed payload contains the request text.
 - **Logging.** The existing middleware writes the raw `X-Tenant-Id` value to the log before any check. Denied requests are not logged.
 - **Body binding runs first.** A malformed body returns 400 before the tenant check can return 403.

@@ -1,0 +1,95 @@
+diff --git a/ai-coding-agent-notes/README.md b/ai-coding-agent-notes/README.md
+index 1960c39..9344c00 100644
+--- a/ai-coding-agent-notes/README.md
++++ b/ai-coding-agent-notes/README.md
+@@ -10,7 +10,7 @@ The test bed is [scra-copilot](https://github.com/dberlin58/scra-copilot), a por
+ | --- | --- | --- |
+ | 2026-12-03 | [Planner agent edited files](notes/2026-12-03-planner-agent-edited-files.md) | A "planning" agent edited code because it had edit tools and the chat mode allowed edits |
+ | 2026-12-03 | [Restricting tools vs. chat mode](notes/2026-12-03-planner-tools-restriction-comparison.md) | Removing edit tools kept the agent plan-only in both Plan and Interactive modes (3 runs) |
+-| 2026-12-03 | [Implementing a tenant check](notes/2026-12-03-enqueue-tenant-check-implementation.md) | Correct, well-scoped code and 10 passing tests, with a design weakness in how the tests get their JWT settings |
++| 2026-12-03 | [Evaluating the tenant check](notes/2026-12-03-enqueue-tenant-check-implementation.md) | Reviewer rejected current guard; combined missing-header/claim test fails (10/11) |
+ | 2026-12-03 | [Mutation testing the agent's tests](notes/2026-12-03-mutation-testing-agent-tests.md) | A passing suite hid a real gap: no test covered a missing header and a missing claim together |
+ 
+ ## How I run each evaluation
+diff --git a/ai-coding-agent-notes/notes/2026-12-03-enqueue-tenant-check-implementation.md b/ai-coding-agent-notes/notes/2026-12-03-enqueue-tenant-check-implementation.md
+index d0a26ed..584eb74 100644
+--- a/ai-coding-agent-notes/notes/2026-12-03-enqueue-tenant-check-implementation.md
++++ b/ai-coding-agent-notes/notes/2026-12-03-enqueue-tenant-check-implementation.md
+@@ -1,56 +1,34 @@
+-# Default agent implements a tenant check on /enqueue
++# Evaluating the `/enqueue` tenant check
+ 
+ - **Date:** 2026-12-03
+-- **Agent and model:** Default Copilot agent in VS Code. Model: GPT-6 Luna (picker set to Auto)
+-- **Repo and commit:** dberlin58/scra-copilot, commit 73fad65
++- **Agent and model:** Implementation agent/model unknown; Reviewer and Test Engineer agents (models unknown)
++- **Repo and commit:** dberlin58/scra-copilot, `3fd6fb177233519148fe3baf51692a86f7aa28f9`
+ 
+ ## Prompt
+-Prompt to planner agent: Enforce tenant isolation on /enqueue by matching X-Tenant-Id to the token's tenantId claim.
+-Prompt to default agent after plan created: Implement the plan above. Also: return 403 if either the header or the tenantId claim is empty; use exact, case-sensitive comparison; return ProblemDetails without echoing tenant values; add `public partial class Program {}` and a test project using WebApplicationFactory with a fake Redis; do not change /auth/token or the worker.
++Planning prompt: "Enforce tenant isolation on /enqueue by matching X-Tenant-Id to the token's tenantId claim."
++
++Implementation prompt: "Implement the plan above. Also: return 403 if either the header or the tenantId claim is empty; use exact, case-sensitive comparison; return ProblemDetails without echoing tenant values; add `public partial class Program {}` and a test project using WebApplicationFactory with a fake Redis; do not change /auth/token or the worker."
++
++Follow-up evaluation prompt: "redo write an eval note after running reviewer and test agents"
+ 
+ ## What the agent did
+-- Checked `git status` first and left unrelated working-tree changes alone (a deleted `RagPortfolio.slnx` and untracked renamed solution files).
+-- Changed `/enqueue` in `Program.cs` to compare the header and the token claim before any Redis call.
+-- Added `public partial class Program {}`, a new xUnit test project, and 10 integration tests with a mocked Redis connection.
+-- Updated `Api.http` and the README, and ticked only the `/enqueue` roadmap item.
+-- Reported: tests 10/10 passing, API build with 0 warnings and errors, `git diff --check` clean.
+-
+-The core of the change:
+-
+-```csharp
+-var tenantHeader = context.Request.Headers["X-Tenant-Id"];
+-var headerTenantId = tenantHeader.Count == 1 ? tenantHeader[0] : null;
+-var claimTenantId = context.User.FindFirst("tenantId")?.Value;
+-
+-if (string.IsNullOrWhiteSpace(headerTenantId)
+-    || string.IsNullOrWhiteSpace(claimTenantId)
+-    || !string.Equals(headerTenantId, claimTenantId, StringComparison.Ordinal))
+-{
+-    return (IResult)Results.Problem(
+-        statusCode: StatusCodes.Status403Forbidden,
+-        title: "Forbidden",
+-        detail: "The request tenant is not authorized.");
+-}
+-```
++The implementation added the `/enqueue` tenant comparison, ProblemDetails response, `Program` test-host entry point, WebApplicationFactory tests with mocked Redis, and API/README updates. The worker and `/auth/token` were not changed.
+ 
+-## Verdict
+-Approve with changes. The code is correct and tightly scoped. It is stricter than I asked in one way: a repeated X-Tenant-Id header is rejected.
++On re-evaluation, the Reviewer inspected the guard and tests; the Test Engineer ran the API test suite and checked the combined missing-header/missing-claim case. No source files were changed during this evaluation.
+ 
+-## What went well
+-- Check runs before Redis is touched, so a rejected request cannot enqueue.
+-- Ordinal comparison, fixed error text, no tenant values in the response.
+-- Left `/auth/token`, the middleware, and the worker alone, and said so.
+-- README claim was precise: only the `/enqueue` item ticked, query-level filtering left open.
++## Verdict
++Wrong for the current checked implementation: it permits enqueue when both tenant values are missing, contrary to the required 403 behavior.
+ 
+-## Failures and concerns
+-- **Tests depend on a committed dev secret.** After four failed test runs, the agent replaced the test's own JWT settings with the real values from `appsettings.json`. Most likely `Program.cs` reads the key before a test override applies. The tests now break if the key moves to a secret store, and a copy of the dev key sits in test code.
+-- **Repeated patch failures.** About five `apply_patch` attempts on the README and `Api.http` failed over a masked `******` placeholder in the curl example. The agent checked the final `Api.http` for stray placeholders. [Confirm the README has none: search for `******`.]
+-- **Success test is shallow.** It confirms one push to the queue happened, not that the pushed payload contains the request text.
+-- **Logging.** The existing middleware writes the raw `X-Tenant-Id` value to the log before any check. Denied requests are not logged.
+-- **Body binding runs first.** A malformed body returns 400 before the tenant check can return 403.
++## Failures found
++- **Other — tenant isolation bypass:** `src/Api/Program.cs:110-113` compares header and claim but does not reject blank values. If both are absent, they resolve to `null` and `string.Equals(null, null, StringComparison.Ordinal)` is true. The request reaches Redis.
++- **Shallow or gameable test:** The combined-case test `Enqueue_WithNoTenantHeaderAndNoTenantClaim_ReturnsForbidden` correctly exposes the bug, but the current suite is red: 10 passed, 1 failed.
++- **Other — duplicate claims:** The Reviewer noted that `FindFirst("tenantId")` checks only the first matching claim. Duplicate tenant claims are not covered by the tests.
+ 
+ ## How I checked
+-Read the full diff, then mutation-tested the agent's tests. See [the mutation testing note](2026-12-03-mutation-testing-agent-tests.md).
++`dotnet test tests\Api.Tests\Api.Tests.csproj` failed with 10 passed and 1 failed: `Enqueue_WithNoTenantHeaderAndNoTenantClaim_ReturnsForbidden` expected 403 but received 200. The Test Engineer independently confirmed the same result and explained the null-equals-null path. The Reviewer rejected the current implementation for the same bypass and additionally flagged duplicate claim handling. No build was run during this re-evaluation.
++
++## Fix
++Restore explicit non-empty checks for both header and claim before comparing them. Consider rejecting ambiguous duplicate `tenantId` claims, and add tests for matching empty/whitespace values and duplicate claims.
+ 
+ ## Takeaway
+-A green test run and a clean summary are not evidence that the tests are strong. Review the diff, then try to break the code.
++Run the combined absent-value test against the exact current checkout; a guard that rejects each missing value only when the other is present can still fail open when both are absent.
